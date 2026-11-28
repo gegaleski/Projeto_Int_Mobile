@@ -172,6 +172,9 @@ class _MovementsTabState extends State<_MovementsTab> {
               final movement = movements[index];
 
               return Card(
+                color: Colors.white,
+                surfaceTintColor: Colors.white,
+                elevation: 2,
                 margin: const EdgeInsets.only(bottom: 12),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -278,7 +281,9 @@ class _MovementInfo extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
-          Expanded(child: Text(value)),
+          Expanded(
+            child: Text(value),
+          ),
         ],
       ),
     );

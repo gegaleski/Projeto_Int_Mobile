@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import '../models/movement.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://127.0.0.1:8000/api';
+  static const String baseUrl = 'http://10.185.18.25:8000/api';
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
   static const String _accessKey = 'labcontrol_access_token';
@@ -219,7 +219,9 @@ class ApiService {
     if (codigoPatrimonial.trim().isEmpty) {
       throw Exception('Informe o código patrimonial.');
     }
-    if (nome.trim().isEmpty) throw Exception('Informe o nome do equipamento.');
+    if (nome.trim().isEmpty) {
+      throw Exception('Informe o nome do equipamento.');
+    }
     if (localizacao.trim().isEmpty) {
       throw Exception('Informe a localização do equipamento.');
     }
@@ -230,6 +232,7 @@ class ApiService {
       'EM_MANUTENCAO',
       'INATIVO',
     };
+
     if (!statusPermitidos.contains(status)) {
       throw Exception('Status de equipamento inválido.');
     }
@@ -253,7 +256,9 @@ class ApiService {
     }
 
     if (response.statusCode == 400) {
-      throw Exception('Dados inválidos ou código patrimonial já cadastrado: ${response.body}');
+      throw Exception(
+        'Dados inválidos ou código patrimonial já cadastrado: ${response.body}',
+      );
     }
 
     throw Exception(
@@ -291,7 +296,9 @@ class ApiService {
     };
 
     final tipoApi = tipos[tipo];
-    if (tipoApi == null) throw Exception('Tipo de movimentação inválido.');
+    if (tipoApi == null) {
+      throw Exception('Tipo de movimentação inválido.');
+    }
 
     final body = <String, dynamic>{
       'equipamento': equipamento['id'],
@@ -309,7 +316,10 @@ class ApiService {
       body['novo_status'] = novoStatus;
     }
 
-    final response = await _authorizedPost('$baseUrl/movimentacoes/', body);
+    final response = await _authorizedPost(
+      '$baseUrl/movimentacoes/',
+      body,
+    );
 
     if (response.statusCode != 201) {
       throw Exception(
@@ -366,7 +376,9 @@ class ApiService {
         destination: item['destino']?.toString() ?? '',
         responsible: item['responsavel']?.toString() ?? '',
         description: item['descricao']?.toString() ?? '',
-        date: DateTime.parse(item['data_movimentacao'].toString()).toLocal(),
+        date: DateTime.parse(
+          item['data_movimentacao'].toString(),
+        ).toLocal(),
       );
     }).toList();
 

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
@@ -460,6 +459,33 @@ class _ServiceOrdersScreenState extends State<ServiceOrdersScreen> {
     );
   }
 
+  Widget _buildFinalizedNotice() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.lock_outline,
+            size: 16,
+            color: Color(0xFF68758A),
+          ),
+          const SizedBox(width: 6),
+          const Expanded(
+            child: Text(
+              'Ordem finalizada. Não é possível alterar o status.',
+              softWrap: true,
+              style: TextStyle(
+                fontSize: 12,
+                color: Color(0xFF68758A),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOrdersList() {
     return FutureBuilder<List<dynamic>>(
       future: _ordersFuture,
@@ -668,6 +694,7 @@ class _ServiceOrdersScreenState extends State<ServiceOrdersScreen> {
                               children: [
                                 Text(
                                   'OS #${order['id']} — $title',
+                                  softWrap: true,
                                   style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
@@ -687,6 +714,7 @@ class _ServiceOrdersScreenState extends State<ServiceOrdersScreen> {
                                     Expanded(
                                       child: Text(
                                         equipmentDescription,
+                                        softWrap: true,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                           color: Color(0xFF344054),
@@ -703,6 +731,7 @@ class _ServiceOrdersScreenState extends State<ServiceOrdersScreen> {
                       const SizedBox(height: 12),
                       Text(
                         description,
+                        softWrap: true,
                         style: const TextStyle(height: 1.4),
                       ),
                       const SizedBox(height: 12),
@@ -738,41 +767,22 @@ class _ServiceOrdersScreenState extends State<ServiceOrdersScreen> {
                       Text(
                         'Responsável: '
                         '${responsible.isEmpty ? 'Não definido' : responsible}',
+                        softWrap: true,
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Abertura: '
                         '${_formatDate(order['data_abertura']?.toString())}',
+                        softWrap: true,
                         style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFF68758A),
                         ),
                       ),
                       if (status == 'CONCLUIDA' ||
-                          status == 'CANCELADA') ...[
-                        const SizedBox(height: 12),
-                        const Align(
-                          alignment: Alignment.centerRight,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.lock_outline,
-                                size: 16,
-                                color: Color(0xFF68758A),
-                              ),
-                              SizedBox(width: 6),
-                              Text(
-                                'Ordem finalizada. Não é possível alterar o status.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF68758A),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ] else ...[
+                          status == 'CANCELADA')
+                        _buildFinalizedNotice()
+                      else ...[
                         const SizedBox(height: 12),
                         Align(
                           alignment: Alignment.centerRight,
