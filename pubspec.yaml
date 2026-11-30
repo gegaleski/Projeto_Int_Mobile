@@ -16,6 +16,13 @@ dependencies:
   http: ^1.6.0
   flutter_secure_storage: ^9.2.4
 
+  # Autenticação biométrica e armazenamento protegido
+  biometric_storage: ^5.0.1
+
+  # Criptografia e assinatura digital Ed25519
+  cryptography: ^2.9.0
+  cryptography_flutter: ^2.3.4
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
