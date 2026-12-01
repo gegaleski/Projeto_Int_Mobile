@@ -21,7 +21,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _senhaVisivel = false;
   bool _biometriaSolicitada = false;
 
-  // Nulo enquanto o vínculo do dispositivo ainda é verificado.
   bool? _vinculado;
 
   @override
@@ -38,11 +37,6 @@ class _LoginScreenState extends State<LoginScreen> {
     _solicitarBiometriaAoAbrir();
   }
 
-  /// Pede a biometria automaticamente, uma única vez, ao abrir a tela.
-  ///
-  /// Aguarda o app estar em primeiro plano, pois o Android pode ignorar o
-  /// pedido em segundo plano. Se houver cancelamento, o botão permite
-  /// tentar novamente (o próprio fechamento do pedido pode gerar onResume).
   void _solicitarBiometriaAoAbrir() {
     if (!mounted || _biometriaSolicitada || _vinculado != true) return;
 
@@ -68,7 +62,6 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       vinculado = await ApiService.dispositivoVinculado();
     } catch (_) {
-      // Sem acesso ao vínculo salvo, resta refazer o primeiro acesso.
     }
 
     if (!mounted) return;
@@ -117,8 +110,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
       _mostrarErro(e);
 
-      // O vínculo pode ter sido desfeito, ou concluído antes de uma falha
-      // ao iniciar a sessão. Exibe a etapa correspondente.
       await _verificarDispositivo();
 
       if (mounted && _vinculado == true) _senhaController.clear();

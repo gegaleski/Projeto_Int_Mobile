@@ -10,8 +10,6 @@ import 'package:http/http.dart' as http;
 
 import '../models/movement.dart';
 
-/// O vínculo deste aparelho não é mais válido (dispositivo revogado ou chave
-/// perdida) e o primeiro acesso precisa ser refeito.
 class VinculoInvalidoException implements Exception {
   const VinculoInvalidoException();
 
@@ -22,8 +20,6 @@ class VinculoInvalidoException implements Exception {
 }
 
 class ApiService {
-  // Para testar com um servidor local (HTTP só é aceito em debug):
-  // flutter build apk --debug --dart-define=API_BASE_URL=http://IP:8000/api
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://labcontrol-api.up.railway.app/api',
@@ -99,10 +95,6 @@ class ApiService {
     return deviceId != null && deviceId.isNotEmpty;
   }
 
-  /// Primeiro acesso: valida e-mail e senha, protege a chave privada com
-  /// biometria, vincula o dispositivo e inicia a sessão.
-  ///
-  /// A senha é usada somente nesta chamada e nunca é armazenada.
   static Future<void> primeiroAcesso({
     required String email,
     required String senha,
@@ -128,8 +120,6 @@ class ApiService {
       data['pairing_token'].toString(),
     );
 
-    // A biometria acabou de ser confirmada ao gravar a chave. Usa a cópia
-    // em memória para não solicitá-la duas vezes no primeiro acesso.
     await _autenticarDispositivo(deviceId, privateKeyBytes);
   }
 
@@ -143,7 +133,6 @@ class ApiService {
     final List<int> publicKeyBytes;
 
     try {
-      // Copia os bytes, pois destroy() apaga os originais.
       privateKeyBytes = List<int>.of(await keyPair.extractPrivateKeyBytes());
       publicKeyBytes = (await keyPair.extractPublicKey()).bytes;
     } finally {
@@ -176,10 +165,6 @@ class ApiService {
     return (deviceId, privateKeyBytes);
   }
 
-  /// Próximos acessos: somente biometria.
-  ///
-  /// Lança [VinculoInvalidoException] quando é necessário refazer o
-  /// primeiro acesso.
   static Future<void> login() async {
     final deviceId = await _storage.read(key: _deviceIdKey);
 
@@ -191,8 +176,6 @@ class ApiService {
 
     final privateKeyBytes = await _lerChavePrivada();
 
-    // A chave deixa de existir, por exemplo, quando as biometrias
-    // cadastradas no aparelho são alteradas.
     if (privateKeyBytes == null) {
       await _removerVinculoLocal();
       throw const VinculoInvalidoException();
@@ -210,8 +193,6 @@ class ApiService {
     }
   }
 
-  /// Executa uma operação no armazenamento protegido, convertendo os erros
-  /// da biometria em mensagens compreensíveis.
   static Future<T> _comBiometria<T>(
     Future<T> Function(BiometricStorageFile store) operacao,
   ) async {
@@ -227,7 +208,6 @@ class ApiService {
             : 'Não foi possível confirmar sua biometria. Tente novamente.',
       );
     } on PlatformException {
-      // O Android recusa a chave quando só há biometria fraca ou nenhuma.
       throw Exception(
         'Não foi possível usar a biometria deste aparelho. Verifique se há '
         'uma digital ou reconhecimento facial seguro cadastrado.',
@@ -235,9 +215,6 @@ class ApiService {
     }
   }
 
-  // O biometric_storage usa este prefixo no Android quando a biometria foi
-  // aceita, mas o conteúdo não pôde ser processado. Bloqueio temporário e
-  // falhas do sensor têm outras mensagens e não devem desfazer o vínculo.
   static bool _chaveIlegivel(AuthException e) =>
       e.code == AuthExceptionCode.unknown &&
       e.message.startsWith('Unexpected authentication error');
@@ -252,7 +229,6 @@ class ApiService {
 
       return bytes.length == 32 ? bytes : null;
     } on AuthException {
-      // _comBiometria só repassa AuthException para chave ilegível.
       return null;
     } on FormatException {
       return null;
@@ -268,11 +244,9 @@ class ApiService {
     try {
       await (await _privateKeyStore()).delete();
     } catch (_) {
-      // A chave já está inutilizável e será substituída no novo vínculo.
     }
   }
 
-  /// Solicita um desafio, assina com a chave do dispositivo e salva os JWTs.
   static Future<void> _autenticarDispositivo(
     String deviceId,
     List<int> privateKeyBytes,
@@ -334,8 +308,6 @@ class ApiService {
   static Future<void> _validarRespostaLogin(http.Response response) async {
     if (response.statusCode == 200) return;
 
-    // Somente este código desfaz o vínculo. Falhas de rede, limite de
-    // tentativas ou conta suspensa preservam o dispositivo.
     if (_campoErro(response, 'code') == 'device_relink_required') {
       await _removerVinculoLocal();
       throw const VinculoInvalidoException();

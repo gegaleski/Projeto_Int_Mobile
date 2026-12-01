@@ -59,7 +59,6 @@ class FakeBiometricStorage extends BiometricStorage {
   }
 }
 
-/// Reproduz o contrato do backend, validando a assinatura Ed25519.
 class FakeBackend {
   final rotas = <String>[];
   String? deviceId;
@@ -280,7 +279,6 @@ void main() {
     expect(biometria.leituras, 1);
     expect(find.byType(TextFormField), findsNothing);
 
-    // Fechar o pedido devolve o foco ao app e não pode gerar um novo pedido.
     mudarEstado(tester, [
       AppLifecycleState.inactive,
       AppLifecycleState.resumed,
@@ -288,7 +286,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(biometria.leituras, 1);
 
-    // Após cancelar, é possível tentar de novo pelo botão.
     final botao = find.text('Entrar com biometria');
     await tester.ensureVisible(botao);
     await tester.tap(botao);
