@@ -14,8 +14,7 @@ class VinculoInvalidoException implements Exception {
   const VinculoInvalidoException();
 
   @override
-  String toString() =>
-      'O vínculo deste aparelho não é mais válido. '
+  String toString() => 'O vínculo deste aparelho não é mais válido. '
       'Entre com seu e-mail e senha para vinculá-lo novamente.';
 }
 
@@ -31,8 +30,7 @@ class ApiService {
   static const String _refreshKey = 'labcontrol_refresh_token';
   static const String _deviceIdKey = 'labcontrol_device_id';
 
-  static const String _privateKeyStorageName =
-      'labcontrol_ed25519_private_key';
+  static const String _privateKeyStorageName = 'labcontrol_ed25519_private_key';
 
   static final Ed25519 _ed25519 = Ed25519();
 
@@ -243,8 +241,7 @@ class ApiService {
 
     try {
       await (await _privateKeyStore()).delete();
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
   static Future<void> _autenticarDispositivo(
@@ -347,6 +344,28 @@ class ApiService {
     }
   }
 
+  static String? _primeiroErroDeValidacao(http.Response response) {
+    try {
+      final data = jsonDecode(response.body);
+
+      if (data is! Map) return null;
+
+      for (final entrada in data.entries) {
+        if (entrada.key == 'detail' || entrada.key == 'message') continue;
+
+        final erro = entrada.value;
+        if (erro is List && erro.isNotEmpty) {
+          return erro.first.toString();
+        }
+        if (erro is String) return erro;
+      }
+
+      return null;
+    } on FormatException {
+      return null;
+    }
+  }
+
   static String _mensagemErro(http.Response response) {
     if (response.statusCode == 429) {
       return 'Muitas tentativas. Aguarde e tente novamente mais tarde.';
@@ -354,6 +373,7 @@ class ApiService {
 
     return _campoErro(response, 'detail') ??
         _campoErro(response, 'message') ??
+        _primeiroErroDeValidacao(response) ??
         'Falha na comunicação com o servidor. HTTP ${response.statusCode}.';
   }
 
@@ -477,6 +497,76 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 15)),
     );
+  }
+
+  static Future<Map<String, dynamic>> getMeuPerfil() async {
+    final response = await _authorizedGet('$baseUrl/perfil/');
+
+    if (response.statusCode == 404) {
+      final token = await _accessToken();
+      final parts = token?.split('.');
+
+      if (parts != null && parts.length == 3) {
+        try {
+          final payload = jsonDecode(
+            utf8.decode(
+              base64Url.decode(base64Url.normalize(parts[1])),
+            ),
+          );
+
+          if (payload is Map &&
+              (payload['nome']?.toString().isNotEmpty == true ||
+                  payload['email']?.toString().isNotEmpty == true)) {
+            return {
+              'nome': payload['nome']?.toString() ?? '',
+              'email': payload['email']?.toString() ?? '',
+              'telefone': '',
+              '_perfilApiIndisponivel': true,
+            };
+          }
+        } on FormatException {
+          // A resposta de erro da API continua sendo exibida abaixo.
+        }
+      }
+    }
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Não foi possível carregar o perfil: ${_mensagemErro(response)}',
+      );
+    }
+
+    final data = jsonDecode(response.body);
+
+    if (data is Map<String, dynamic>) return data;
+
+    throw Exception('Formato inesperado na resposta do perfil.');
+  }
+
+  static Future<void> atualizarTelefone(String telefone) async {
+    final response = await _authorizedPatch(
+      '$baseUrl/perfil/',
+      {'telefone': telefone.trim()},
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Não foi possível atualizar o telefone: ${_mensagemErro(response)}',
+      );
+    }
+  }
+
+  static Future<void> redefinirSenha(String novaSenha) async {
+    final response = await _authorizedPost(
+      '$baseUrl/perfil/senha/',
+      {'nova_senha': novaSenha},
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Não foi possível redefinir a senha: ${_mensagemErro(response)}',
+      );
+    }
   }
 
   // ============================================================

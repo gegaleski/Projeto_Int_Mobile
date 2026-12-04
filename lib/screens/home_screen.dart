@@ -82,15 +82,21 @@ class _DashboardContent extends StatefulWidget {
 
 class _DashboardContentState extends State<_DashboardContent> {
   late Future<Map<String, dynamic>> _dashboardFuture;
+  late Future<Map<String, dynamic>> _profileFuture;
 
   @override
   void initState() {
     super.initState();
     _loadDashboard();
+    _loadProfile();
   }
 
   void _loadDashboard() {
     _dashboardFuture = _fetchDashboard();
+  }
+
+  void _loadProfile() {
+    _profileFuture = ApiService.getMeuPerfil();
   }
 
   Future<Map<String, dynamic>> _fetchDashboard() async {
@@ -120,12 +126,15 @@ class _DashboardContentState extends State<_DashboardContent> {
   }
 
   Future<void> _refreshDashboard() async {
-    setState(_loadDashboard);
+    setState(() {
+      _loadDashboard();
+      _loadProfile();
+    });
 
     try {
-      await _dashboardFuture;
+      await Future.wait([_dashboardFuture, _profileFuture]);
     } catch (_) {
-      // O FutureBuilder apresenta a mensagem de erro.
+      // Os respectivos FutureBuilders apresentam as mensagens de erro.
     }
   }
 
@@ -210,13 +219,57 @@ class _DashboardContentState extends State<_DashboardContent> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Olá, usuário!',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF172B4D),
-                  ),
+                FutureBuilder<Map<String, dynamic>>(
+                  future: _profileFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Text(
+                        'Olá,',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF172B4D),
+                        ),
+                      );
+                    }
+
+                    if (snapshot.hasError) {
+                      return Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Não foi possível carregar seu nome.',
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: Color(0xFF68758A),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Tentar novamente',
+                            onPressed: () {
+                              setState(_loadProfile);
+                            },
+                            icon: const Icon(Icons.refresh),
+                          ),
+                        ],
+                      );
+                    }
+
+                    final perfil = snapshot.data!;
+                    final nome = perfil['nome']?.toString().trim() ?? '';
+                    final email = perfil['email']?.toString().trim() ?? '';
+                    final identificacao = nome.isNotEmpty ? nome : email;
+
+                    return Text(
+                      'Olá, $identificacao!',
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF172B4D),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 8),
                 const Text(
